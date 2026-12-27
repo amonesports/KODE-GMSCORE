@@ -1,0 +1,63 @@
+name: Build Kode GmsCore
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unpack archive
+        run: |
+          z=$(find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | head -n 1)
+          if [ -z "$z" ]; then echo "Zip not found"; exit 1; fi
+          mkdir -p work && unzip -q -o "$z" -d work
+          d=$(dirname "$(find work -name settings.gradle -not -path '*/build/*' | awk '{print gsub("/","/") " " $0}' | sort -n | head -n 1 | cut -d' ' -f2-)")
+          echo "DIR=$d" >> "$GITHUB_ENV"
+          echo "VER=$(grep -m1 'def ourGmsVersionName' "$d/build.gradle" | sed -E 's/.*"([^"]+)".*/\1/')" >> "$GITHUB_ENV"
+          chmod +x "$d/gradlew"
+
+      - name: Build APK
+        working-directory: ${{ env.DIR }}
+        env:
+          GRADLE_MICROG_VERSION_WITHOUT_GIT: '1'
+        run: ./gradlew --no-daemon :play-services-core:assembleDefaultRelease
+
+      - name: Sign APK
+        env:
+          KS_B64: ${{ secrets.KODE_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KODE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "Missing secret KODE_KEYSTORE_B64"; exit 1; fi
+          echo "$KS_B64" | base64 -d > kode.jks
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          apk=$(find "$DIR/play-services-core/build/outputs/apk/default/release" -name '*.apk' | head -n 1)
+          mkdir -p out
+          "$bt/zipalign" -f -p 4 "$apk" aligned.apk
+          "$bt/apksigner" sign --ks kode.jks --ks-key-alias kode --ks-pass env:KS_PASS --key-pass env:KS_PASS --out "out/KODE-GMSCORE-$VER.apk" aligned.apk
+          "$bt/apksigner" verify "out/KODE-GMSCORE-$VER.apk"
+          rm -f kode.jks
+          if [ -f "$DIR/PATCHNOTE.txt" ]; then cp "$DIR/PATCHNOTE.txt" out/PATCHNOTE.txt; else echo "Kode GmsCore $VER" > out/PATCHNOTE.txt; fi
+          ls -la out
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VER }}
+          name: Kode GmsCore ${{ env.VER }}
+          body_path: out/PATCHNOTE.txt
+          files: out/*.apk
