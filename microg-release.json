@@ -1,10 +1,10 @@
 {
-  "version": "1.0.4",
-  "description": "🚀 Kode GmsCore v1.0.4\n\n🔄 Actualizare\n• Actualizat la ultima versiune Morphe MicroG (8.0.2)\n• Include toate noutățile și reparațiile din această versiune\n• Tot ce e Kode rămâne la fel: numele, iconițele, linkurile și setările tale",
+  "version": "1.0.5",
+  "description": "🚀 Kode GmsCore v1.0.5\n\n🔄 Actualizare\n• Actualizat la ultima versiune Morphe MicroG (8.0.2)\n• Include toate noutățile și reparațiile din această versiune\n• Tot ce e Kode rămâne la fel: numele, iconițele, linkurile și setările tale",
   "assets": [
     {
-      "name": "KODE-GMSCORE-1.0.4.apk",
-      "download_url": "https://github.com/amonesports/KODE-GMSCORE/releases/download/v1.0.4/KODE-GMSCORE-1.0.4.apk",
+      "name": "KODE-GMSCORE-1.0.5.apk",
+      "download_url": "https://github.com/amonesports/KODE-GMSCORE/releases/download/v1.0.5/KODE-GMSCORE-1.0.5.apk",
       "size": 113960121
     }
   ]
